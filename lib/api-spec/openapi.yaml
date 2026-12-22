@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: assistant
+    description: Personal AI assistant
 paths:
   /healthz:
     get:
@@ -24,6 +26,43 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /assistant/respond:
+    post:
+      operationId: answerAssistant
+      tags: [assistant]
+      summary: Generate an assistant response
+      description: Sends conversation context and optional personal notes to the configured OpenAI Responses API model.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssistantRequest"
+      responses:
+        "200":
+          description: Assistant response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantResponse"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: OpenAI is not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: Assistant provider error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +72,45 @@ components:
           type: string
       required:
         - status
+    AssistantMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+          maxLength: 12000
+      required: [role, content]
+    AssistantRequest:
+      type: object
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 12000
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssistantMessage"
+          maxItems: 30
+        notes:
+          type: array
+          items:
+            type: string
+            maxLength: 2000
+          maxItems: 50
+      required: [message, history]
+    AssistantResponse:
+      type: object
+      properties:
+        answer:
+          type: string
+      required: [answer]
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
 

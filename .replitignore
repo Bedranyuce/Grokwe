@@ -3,3 +3,8 @@
 
 # No need to store the pnpm store twice.
 .local
+
+# Never package local secrets with deployments.
+.env
+.env.*
+!.env.example
