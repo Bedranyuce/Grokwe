@@ -51,8 +51,27 @@ router.post("/assistant/respond", async (req, res): Promise<void> => {
 
     res.json(result);
   } catch (error) {
+    const providerError = error as {
+      status?: unknown;
+      code?: unknown;
+      type?: unknown;
+    };
     req.log.error(
-      { errorName: error instanceof Error ? error.name : "unknown" },
+      {
+        errorName: error instanceof Error ? error.name : "unknown",
+        status:
+          typeof providerError.status === "number"
+            ? providerError.status
+            : undefined,
+        code:
+          typeof providerError.code === "string"
+            ? providerError.code.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80)
+            : undefined,
+        type:
+          typeof providerError.type === "string"
+            ? providerError.type.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80)
+            : undefined,
+      },
       "OpenAI Responses API request failed",
     );
     res.status(502).json({
