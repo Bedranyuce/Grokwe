@@ -33,10 +33,20 @@ function providerError(error: unknown) {
     message?: string;
     response?: { data?: { error?: string } };
     data?: { error?: string };
+    status?: number;
   } | null;
   const detail = candidate?.response?.data?.error || candidate?.data?.error || candidate?.message || '';
   if (/openai api anahtarı|api anahtarı sunucuda/i.test(detail)) {
     return 'OpenAI API anahtarı sunucuda ayarlı değil. Sunucu ortam değişkenlerine OPENAI_API_KEY ekleyip API sunucusunu yeniden başlatın.';
+  }
+  if (/credit_balance_exhausted|insufficient_quota|kredi bakiyesi|kullanım kotası/i.test(detail)) {
+    return 'OpenAI API kredisi veya proje kullanım kotası dolmuş. OpenAI hesabının Billing ve Limits ayarlarını kontrol edip yeniden deneyin.';
+  }
+  if (candidate?.status === 401 || /invalid_api_key|geçersiz veya devre dışı/i.test(detail)) {
+    return 'OpenAI API anahtarı geçersiz veya devre dışı. Replit Secrets içindeki OPENAI_API_KEY değerini kontrol edin.';
+  }
+  if (/rate_limit_exceeded/i.test(detail)) {
+    return 'OpenAI istek sınırına ulaşıldı. Biraz bekleyip tekrar deneyin.';
   }
   if (/503|service unavailable/i.test(detail)) return 'Asistan şu an yanıt veremiyor. Biraz sonra yeniden deneyebilirsin.';
   if (/failed to fetch|network|fetch/i.test(detail)) return 'Bağlantı kurulamadı. İnternetini kontrol edip yeniden deneyebilirsin.';

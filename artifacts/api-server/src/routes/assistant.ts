@@ -41,7 +41,7 @@ router.post("/assistant/respond", async (req, res): Promise<void> => {
     ];
 
     const response = await openai.responses.create({
-      model: "gpt-6.3-astra",
+      model: "gpt-6-luna",
       instructions,
       input,
     });
@@ -74,6 +74,24 @@ router.post("/assistant/respond", async (req, res): Promise<void> => {
       },
       "OpenAI Responses API request failed",
     );
+    if (
+      providerError.status === 429 &&
+      (providerError.code === "credit_balance_exhausted" ||
+        providerError.type === "insufficient_quota")
+    ) {
+      res.status(429).json({
+        error:
+          "OpenAI API kredi bakiyesi veya proje kullanım kotası dolmuş. OpenAI hesabının Billing ve Limits ayarlarını kontrol edin.",
+      });
+      return;
+    }
+    if (providerError.status === 401) {
+      res.status(503).json({
+        error:
+          "OpenAI API anahtarı geçersiz veya devre dışı. Replit Secrets içindeki OPENAI_API_KEY değerini kontrol edin.",
+      });
+      return;
+    }
     res.status(502).json({
       error:
         "Yapay zekâ şu anda yanıt oluşturamadı. Biraz sonra tekrar deneyin.",
